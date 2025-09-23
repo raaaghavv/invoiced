@@ -1,178 +1,35 @@
-import React, { useState } from "react";
-import CreateTemplateModal from "./components/CreateTemplateModal";
+import { useEffect, useState, useRef } from "react";
+import DOMPurify from "dompurify";
 import Handlebars from "handlebars";
-import { registerHelpers } from "./handlebars/helpers";
 import html2pdf from "html2pdf.js";
+import { registerHelpers } from "./handlebars/helpers";
+import Sidebar from "./components/Sidebar";
+import Header from "./components/Header";
+import InputJSON from "./components/InputJSON";
+import PreviewPDF from "./components/PreviewPDF";
+import SelectInvoiceTemplate from "./components/SelectInvoiceTemplate";
+import CreateTemplateModal from "./components/CreateTemplateModal";
+import {
+  getStoredJsonInput,
+  getStoredTemplates,
+  setStoredJsonInput,
+  setStoredTemplates,
+} from "./lib/storage";
 
 export default function App() {
+  // call all handelbars.js helper functions
   registerHelpers();
 
-  const [jsonInput, setJsonInput] = useState(`{
-  "company": {
-    "name": "ManufApp Pvt Ltd",
-    "address": "12 Factory Lane, Jaipur, India",
-    "logoUrl": "/assets/logo.png"
-  },
-  "po": {
-    "number": "PO-2025-001",
-    "date": "2025-09-18",
-    "vendor": {
-      "name": "Acme Components",
-      "address": "22 Vendor St, Mumbai"
-    },
-    "items": [
-      {
-        "sku": "SKU-001",
-        "desc": "CNC Spindle",
-        "qty": 2,
-        "uom": "Nos",
-        "unitPrice": 25000,
-        "discountPct": 5
-      },
-      {
-        "sku": "SKU-002",
-        "desc": "Linear Guide",
-        "qty": 10,
-        "uom": "Nos",
-        "unitPrice": 1200,
-        "discountPct": 0
-      }
-    ],
-    "headerDiscountPct": 2,
-    "taxPct": 18,
-    "notes": "Delivery in 4 weeks. Quote valid for 30 days."
-  }
-}`);
-
-  const [templates, setTemplates] = useState([
-    {
-      name: "Default",
-      code: `<style>
-  body { font-family: 'Helvetica Neue', Arial, sans-serif; color:#333; }
-  header { display:flex; justify-content:space-between; margin-bottom:20px; }
-  h1 { font-size:22px; margin:0; }
-  .meta p { margin:0 0 4px 0; }
-
-  .bill-boxes { display:flex; gap:20px; margin-bottom:20px; }
-  .bill-card {
-    flex:1;
-    background:#f7f7f7;
-    padding:12px 16px;
-    border-radius:6px;
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-  }
-  .bill-text p { margin:0 0 4px 0; }
-  .bill-logo img { width:80px; height:auto; object-fit:contain; }
-
-  table {
-    width:100%;
-    border-collapse:collapse;
-    margin-bottom:30px;
-    font-size:14px;
-  }
-  thead tr { background:#222; color:#fff; }
-  th, td {
-    padding:8px;
-    border-bottom:1px solid #ddd;
-    text-align:left;
-  }
-
-  .totals { width:320px; margin-left:auto; font-size:14px; }
-  .totals p { display:flex; justify-content:space-between; margin:4px 0; }
-  .grand { font-size:18px; font-weight:bold; border-top:1px solid #999; padding-top:6px; }
-
-  .notes { margin-top:30px; font-size:14px; }
-</style>
-
-<header>
-  <div>
-    <h1>Purchase Order {{po.number}}</h1>
-    <div class="meta">
-      <p><strong>Date:</strong> {{po.date}}</p>
-    </div>
-  </div>
-</header>
-
-<div class="bill-boxes">
-  <!-- Billed By -->
-  <div class="bill-card">
-    <div class="bill-text">
-      <p><strong>Billed By</strong></p>
-      <p>{{company.name}}</p>
-      <p>{{company.address}}</p>
-    </div>
-    <div class="bill-logo">
-      <img src="{{company.logoUrl}}" alt="Company Logo" />
-    </div>
-  </div>
-
-  <!-- Billed To -->
-  <div class="bill-card">
-    <div class="bill-text">
-      <p><strong>Billed To</strong></p>
-      <p>{{po.vendor.name}}</p>
-      <p>{{po.vendor.address}}</p>
-    </div>
-  </div>
-</div>
-
-<table>
-  <thead>
-    <tr>
-      <th>SKU</th>
-      <th>Description</th>
-      <th>Qty</th>
-      <th>UOM</th>
-      <th>Unit Price</th>
-      <th>Discount %</th>
-      <th>Total</th>
-    </tr>
-  </thead>
-  <tbody>
-    {{#each po.items}}
-    <tr>
-      <td>{{sku}}</td>
-      <td>{{desc}}</td>
-      <td>{{qty}}</td>
-      <td>{{uom}}</td>
-      <td>{{unitPrice}}</td>
-      <td>{{discountPct}}</td>
-      <td>{{calcTotal qty unitPrice discountPct}}</td>
-    </tr>
-    {{/each}}
-  </tbody>
-</table>
-
-<div class="totals">
-  <p><span>Subtotal</span>
-     <span>{{subtotal po.items}}</span></p>
-  <p><span>Header Discount ({{po.headerDiscountPct}}%)</span>
-     <span>-{{headerDiscountAmount po.items po.headerDiscountPct}}</span></p>
-  <p><span>Tax ({{po.taxPct}}%)</span>
-     <span>{{taxAmount po.items po.headerDiscountPct po.taxPct}}</span></p>
-  <p class="grand"><span>Grand Total</span>
-     <span>{{grandTotal po.items po.headerDiscountPct po.taxPct}}</span></p>
-</div>
-
-<div class="notes">
-  <p><strong>Notes:</strong></p>
-  <p>{{po.notes}}</p>
-</div>
-
-`,
-    },
-  ]);
+  const [jsonInput, setJsonInput] = useState(getStoredJsonInput);
+  const [templates, setTemplates] = useState(getStoredTemplates);
   const [selectedTemplate, setSelectedTemplate] = useState("Default");
-
   const [showModal, setShowModal] = useState(false);
-  const [templateMode, setTemplateMode] = useState("");
-  const [htmlTemplate, setHtmlTemplate] = useState("");
-  const [newTemplateName, setNewTemplateName] = useState("");
-
   const [invoiceHTML, setInvoiceHTML] = useState("");
+  const [jsonError, setJsonError] = useState("");
+  const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const sidebarRef = useRef(null);
 
+  // renders the pdf's html in browser
   const renderInvoice = () => {
     try {
       const { code } = templates.find(
@@ -181,11 +38,14 @@ export default function App() {
       const template = Handlebars.compile(code);
       const data = JSON.parse(jsonInput);
       const html = template(data);
-      setInvoiceHTML(html);
+      const safeHTML = sanitizeHTML(html);
+      setInvoiceHTML(safeHTML);
     } catch (err) {
-      console.error("Invalid JSON input:", err);
+      setJsonError("Please enter all required fields in the template");
     }
   };
+
+  // download pdf
   const downloadPDF = () => {
     const opt = {
       margin: 8,
@@ -199,66 +59,110 @@ export default function App() {
     html2pdf().set(opt).from(element).save();
   };
 
+  // checks if the input JSON is valid or not
+  function isJsonString(jsonString) {
+    try {
+      const o = JSON.parse(jsonString);
+      if (o && typeof o === "object") return true;
+    } catch (e) {}
+    return false;
+  }
+
+  // sanitize HTML using DOMPurify
+  function sanitizeHTML(htmlContent) {
+    return DOMPurify.sanitize(htmlContent, {
+      ALLOWED_ATTR: ["style", "src", "alt"],
+    });
+  }
+
+  // click outside to close fn
+  const handleClickOutside = (event) => {
+    if (sidebarRef.current && !sidebarRef.current.contains(event.target)) {
+      setSidebarOpen(false);
+    }
+  };
+
+  // checks if the JSON is valid and then generate live pdf preview
+  useEffect(() => {
+    if (!jsonInput.length > 0) {
+      setInvoiceHTML(`<h1>Enter your JSON for Generating the Invoice.</h1>`);
+      setJsonError("");
+      return;
+    }
+    const isValidJSON = isJsonString(jsonInput);
+    if (isValidJSON) {
+      setJsonError("");
+      renderInvoice();
+    } else {
+      setJsonError("Invalid JSON format");
+    }
+  }, [selectedTemplate, jsonInput]);
+
+  // click outside-to-close event listeners
+  useEffect(() => {
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  // stores the user input JSON to localStorage
+  useEffect(() => {
+    setStoredJsonInput(jsonInput);
+  }, [jsonInput]);
+
+  // stores the templates to localStorage
+  useEffect(() => {
+    setStoredTemplates(templates);
+  }, [templates]);
+
   return (
-    <div className="flex-1 p-6 overflow-auto bg-gray-50 relative">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">Create Invoice</h2>
-        <button className="bg-indigo-500 text-white px-4 py-2 rounded">
-          Download
-        </button>
-      </div>
-
-      <div className="bg-white p-4 rounded shadow mb-4 space-y-2">
-        <label className="block font-medium">Invoice Template</label>
-        <select
-          value={selectedTemplate}
-          onChange={(e) => setSelectedTemplate(e.target.value)}
-          className="border rounded px-3 py-2 w-full"
-        >
-          {templates.map((tpl, idx) => (
-            <option key={idx} value={tpl.name}>
-              {tpl.name}
-            </option>
-          ))}
-        </select>
-        <button
-          className="mt-2 bg-green-500 text-white px-4 py-2 rounded"
-          onClick={() => setShowModal(true)}
-        >
-          Create New Template
-        </button>
-      </div>
-
-      <div className="bg-white p-4 rounded shadow">
-        <label className="block mb-2 font-medium">Input JSON</label>
-        <textarea
-          value={jsonInput}
-          onChange={(e) => setJsonInput(e.target.value)}
-          rows={15}
-          className="w-full border rounded p-2 font-mono text-sm"
+    <div className="flex min-h-screen bg-main">
+      <Sidebar sidebarRef={sidebarRef} isSidebarOpen={isSidebarOpen} />
+      <div className="flex-1 flex flex-col">
+        <Header
+          setSidebarOpen={setSidebarOpen}
+          isSidebarOpen={isSidebarOpen}
+          downloadPDF={downloadPDF}
         />
+
+        {/* main */}
+        <div className="flex flex-col lg:flex-row justify-between">
+          <div className="lg:flex-1/3 2xl:flex-1/2 p-6 space-y-6">
+            {/* select template to be applied */}
+            <SelectInvoiceTemplate
+              selectedTemplate={selectedTemplate}
+              setSelectedTemplate={setSelectedTemplate}
+              templates={templates}
+              setShowModal={setShowModal}
+            />
+            {/* input JSON for populating template */}
+            <InputJSON
+              jsonInput={jsonInput}
+              setJsonInput={setJsonInput}
+              jsonError={jsonError}
+            />
+          </div>
+          {/* in-browser pdf preview */}
+          <PreviewPDF invoiceHTML={invoiceHTML} />
+        </div>
       </div>
 
-      <button onClick={renderInvoice}>generate</button>
-      <button onClick={downloadPDF}>download</button>
-
-      <div
-        id="invoice"
-        dangerouslySetInnerHTML={{ __html: invoiceHTML }}
-        style={{ padding: "10px" }}
-      ></div>
+      {/* Modal pop-up */}
       {showModal && (
         <CreateTemplateModal
-          setTemplateMode={setTemplateMode}
-          setNewTemplateName={setNewTemplateName}
-          setHtmlTemplate={setHtmlTemplate}
-          setShowModal={setShowModal}
-          templateMode={templateMode}
-          newTemplateName={newTemplateName}
-          htmlTemplate={htmlTemplate}
-          setTemplates={setTemplates}
           templates={templates}
+          setTemplates={setTemplates}
           setSelectedTemplate={setSelectedTemplate}
+          onClose={() => setShowModal(false)}
+        />
+      )}
+
+      {/* Mobile sidebar bg-overlay*/}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/15 z-20 xl:hidden"
+          onClick={() => setSidebarOpen(false)}
         />
       )}
     </div>
