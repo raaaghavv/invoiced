@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.13",
-    "dompurify": "^2.0.12",
+    "dompurify": "^3.2.7",
     "handlebars": "^4.7.8",
     "html2pdf.js": "^0.12.1",
     "lucide-react": "^0.544.0",
