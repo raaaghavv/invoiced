@@ -22,7 +22,7 @@ export default function App() {
 
   const [jsonInput, setJsonInput] = useState(getStoredJsonInput);
   const [templates, setTemplates] = useState(getStoredTemplates);
-  const [selectedTemplate, setSelectedTemplate] = useState("Default");
+  const [selectedTemplate, setSelectedTemplate] = useState("Classic");
   const [showModal, setShowModal] = useState(false);
   const [invoiceHTML, setInvoiceHTML] = useState("");
   const [jsonError, setJsonError] = useState("");
