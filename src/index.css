@@ -1,16 +1,111 @@
 @import "tailwindcss";
 
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+  /* Color Palette */
+  --color-primary: #6366f1;
+  --color-primary-hover: #5856eb;
+  --color-primary-light: #e0e7ff;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  --color-secondary: #10b981;
+  --color-secondary-hover: #059669;
+  --color-secondary-light: #d1fae5;
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+
+  --color-white: #ffffff;
+  --color-black: #000000;
+}
+
+@theme inline {
+  
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-light: var(--color-primary-light);
+
+  --color-secondary: var(--color-secondary);
+  --color-secondary-hover: var(--color-secondary-hover);
+  --color-secondary-light: var(--color-secondary-light);
+
+  /* Layout Colors */
+  --color-main: var(--color-gray-50);
+  --color-sidebar: var(--color-white);
+  --color-card: var(--color-white);
+  --color-header: var(--color-white);
+
+  /* Text Colors */
+  --color-text-primary: var(--color-gray-900);
+  --color-text-secondary: var(--color-gray-600);
+  --color-text-muted: var(--color-gray-500);
+  --color-text-white: var(--color-white);
+
+  /* Border Colors */
+  --color-light: var(--color-gray-200);
+  --color-medium: var(--color-gray-300);
+  --color-dark: var(--color-gray-400);
+}
+
+.theme-button-primary {
+  @apply bg-primary text-text-white px-3 py-2 rounded text-sm font-medium border-0 cursor-pointer transition-colors duration-200 ease-in-out;
+}
+
+.theme-button-primary:hover {
+  @apply bg-primary-hover;
+}
+
+.theme-button-secondary {
+  @apply bg-secondary text-text-white px-3 py-2 rounded text-sm font-medium border-0 cursor-pointer transition-colors duration-200 ease-in-out;
+}
+
+.theme-button-secondary:hover {
+  @apply bg-secondary-hover;
+}
+
+.theme-card {
+  @apply bg-card rounded-lg shadow border border-light;
+}
+
+.theme-input {
+  @apply bg-card border border-medium rounded px-3 py-2 text-sm text-text-primary duration-200 ease-in-out;
+}
+
+.theme-input:focus {
+  @apply outline-none border-primary ring-2 ring-primary-light;
+}
+
+.theme-select {
+  @apply bg-card border border-medium rounded px-3 py-2 text-sm text-text-primary cursor-pointer;
+}
+
+.theme-textarea {
+  @apply bg-card border border-medium rounded p-4 text-sm text-text-primary font-mono leading-[1.4] resize-y duration-200 ease-in-out;
+}
+
+.theme-textarea:focus {
+  @apply outline-none border-primary ring-2 ring-primary-light;
+}
+
+.invoice-preview {
+  @apply bg-card p-4 shadow-lg max-h-[90vh] overflow-y-scroll;
+}
+
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
 }
