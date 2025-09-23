@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import CreateTemplateModal from "./components/CreateTemplateModal";
 import Handlebars from "handlebars";
 import { registerHelpers } from "./handlebars/helpers";
+import html2pdf from "html2pdf.js";
 
 export default function App() {
   registerHelpers();
@@ -46,53 +47,121 @@ export default function App() {
   const [templates, setTemplates] = useState([
     {
       name: "Default",
-      code: `<header>
+      code: `<style>
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; color:#333; }
+  header { display:flex; justify-content:space-between; margin-bottom:20px; }
+  h1 { font-size:22px; margin:0; }
+  .meta p { margin:0 0 4px 0; }
+
+  .bill-boxes { display:flex; gap:20px; margin-bottom:20px; }
+  .bill-card {
+    flex:1;
+    background:#f7f7f7;
+    padding:12px 16px;
+    border-radius:6px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+  }
+  .bill-text p { margin:0 0 4px 0; }
+  .bill-logo img { width:80px; height:auto; object-fit:contain; }
+
+  table {
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:30px;
+    font-size:14px;
+  }
+  thead tr { background:#222; color:#fff; }
+  th, td {
+    padding:8px;
+    border-bottom:1px solid #ddd;
+    text-align:left;
+  }
+
+  .totals { width:320px; margin-left:auto; font-size:14px; }
+  .totals p { display:flex; justify-content:space-between; margin:4px 0; }
+  .grand { font-size:18px; font-weight:bold; border-top:1px solid #999; padding-top:6px; }
+
+  .notes { margin-top:30px; font-size:14px; }
+</style>
+
+<header>
   <div>
-    <h2>{{company.name}}</h2>
-    <p>{{company.address}}</p>
-  </div>
-  <div>
-    <img src="{{company.logoUrl}}" alt="Company Logo" />
+    <h1>Purchase Order {{po.number}}</h1>
+    <div class="meta">
+      <p><strong>Date:</strong> {{po.date}}</p>
+    </div>
   </div>
 </header>
 
-<section>
-  <h3>Purchase Order</h3>
-  <p><strong>PO Number:</strong> {{po.number}}</p>
-  <p><strong>PO Date:</strong> {{po.date}}</p>
-  <p><strong>Vendor:</strong> {{po.vendor.name}}, {{po.vendor.address}}</p>
+<div class="bill-boxes">
+  <!-- Billed By -->
+  <div class="bill-card">
+    <div class="bill-text">
+      <p><strong>Billed By</strong></p>
+      <p>{{company.name}}</p>
+      <p>{{company.address}}</p>
+    </div>
+    <div class="bill-logo">
+      <img src="{{company.logoUrl}}" alt="Company Logo" />
+    </div>
+  </div>
 
-  <table border="1" cellspacing="0" cellpadding="5">
-    <thead>
-      <tr>
-        <th>SKU</th>
-        <th>Description</th>
-        <th>Qty</th>
-        <th>UOM</th>
-        <th>Unit Price</th>
-        <th>Discount %</th>
-        <th>Total</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{#each po.items}}
-        <tr>
-          <td>{{sku}}</td>
-          <td>{{desc}}</td>
-          <td>{{qty}}</td>
-          <td>{{uom}}</td>
-          <td>{{unitPrice}}</td>
-          <td>{{discountPct}}</td>
-          <td>{{calcTotal qty unitPrice discountPct}}</td>
-        </tr>
-      {{/each}}
-    </tbody>
-  </table>
+  <!-- Billed To -->
+  <div class="bill-card">
+    <div class="bill-text">
+      <p><strong>Billed To</strong></p>
+      <p>{{po.vendor.name}}</p>
+      <p>{{po.vendor.address}}</p>
+    </div>
+  </div>
+</div>
 
-  <p><strong>Header Discount %:</strong> {{po.headerDiscountPct}}</p>
-  <p><strong>Tax %:</strong> {{po.taxPct}}</p>
-  <p><strong>Notes:</strong> {{po.notes}}</p>
-</section>`,
+<table>
+  <thead>
+    <tr>
+      <th>SKU</th>
+      <th>Description</th>
+      <th>Qty</th>
+      <th>UOM</th>
+      <th>Unit Price</th>
+      <th>Discount %</th>
+      <th>Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each po.items}}
+    <tr>
+      <td>{{sku}}</td>
+      <td>{{desc}}</td>
+      <td>{{qty}}</td>
+      <td>{{uom}}</td>
+      <td>{{unitPrice}}</td>
+      <td>{{discountPct}}</td>
+      <td>{{calcTotal qty unitPrice discountPct}}</td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+
+<div class="totals">
+  <p><span>Subtotal</span>
+     <span>{{subtotal po.items}}</span></p>
+  <p><span>Header Discount ({{po.headerDiscountPct}}%)</span>
+     <span>-{{headerDiscountAmount po.items po.headerDiscountPct}}</span></p>
+  <p><span>Tax ({{po.taxPct}}%)</span>
+     <span>{{taxAmount po.items po.headerDiscountPct po.taxPct}}</span></p>
+  <p class="grand"><span>Grand Total</span>
+     <span>{{grandTotal po.items po.headerDiscountPct po.taxPct}}</span></p>
+</div>
+
+<div class="notes">
+  <p><strong>Notes:</strong></p>
+  <p>{{po.notes}}</p>
+</div>
+
+`,
     },
   ]);
   const [selectedTemplate, setSelectedTemplate] = useState("Default");
@@ -102,7 +171,9 @@ export default function App() {
   const [htmlTemplate, setHtmlTemplate] = useState("");
   const [newTemplateName, setNewTemplateName] = useState("");
 
-  const generatePDF = () => {
+  const [invoiceHTML, setInvoiceHTML] = useState("");
+
+  const renderInvoice = () => {
     try {
       const { code } = templates.find(
         (template) => template.name === selectedTemplate
@@ -110,10 +181,22 @@ export default function App() {
       const template = Handlebars.compile(code);
       const data = JSON.parse(jsonInput);
       const html = template(data);
-      console.log(html);
+      setInvoiceHTML(html);
     } catch (err) {
       console.error("Invalid JSON input:", err);
     }
+  };
+  const downloadPDF = () => {
+    const opt = {
+      margin: 8,
+      filename: "invoice.pdf",
+      image: { type: "jpeg", quality: 1 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: "mm", format: "a4", orientation: "p" },
+    };
+
+    const element = document.getElementById("invoice");
+    html2pdf().set(opt).from(element).save();
   };
 
   return (
@@ -156,8 +239,14 @@ export default function App() {
         />
       </div>
 
-      <button onClick={generatePDF}>generate</button>
+      <button onClick={renderInvoice}>generate</button>
+      <button onClick={downloadPDF}>download</button>
 
+      <div
+        id="invoice"
+        dangerouslySetInnerHTML={{ __html: invoiceHTML }}
+        style={{ padding: "10px" }}
+      ></div>
       {showModal && (
         <CreateTemplateModal
           setTemplateMode={setTemplateMode}
