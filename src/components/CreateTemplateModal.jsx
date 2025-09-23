@@ -1,94 +1,75 @@
-function CreateTemplateModal({
-  setTemplateMode,
-  setNewTemplateName,
-  setHtmlTemplate,
-  setShowModal,
-  templateMode,
-  newTemplateName,
-  htmlTemplate,
-  setTemplates,
-  templates,
-  setSelectedTemplate,
-}) {
-  const handleSaveTemplate = () => {
-    if (newTemplateName.trim()) {
-      setTemplates([
-        ...templates,
-        { name: newTemplateName, code: htmlTemplate },
-      ]);
-      setSelectedTemplate(newTemplateName);
-    }
-    setShowModal(false);
-    setTemplateMode("");
-    setHtmlTemplate("");
-    setNewTemplateName("");
+import { useRef, useEffect } from "react";
+import { useModalState, TEMPLATE_MODES } from "../hooks/useModalState";
+import TemplateModeSelector from "./TemplateModeSelector";
+import TemplateForm from "./TemplateForm";
+import ModalActions from "./ModalActions";
+
+function CreateTemplateModal({ templates, setTemplates, setSelectedTemplate, onClose }) {
+  const { state, setMode, setName, setTemplate, setError, reset } = useModalState();
+  const modalRef = useRef(null);
+
+  const validateTemplate = (name) => {
+    if (!name.trim()) return "Template name is required";
+    if (templates.find(t => t.name.toLowerCase() === name.trim().toLowerCase()))
+      return "A template with this name already exists";
+    return "";
   };
+
+  const handleNameChange = (newName) => {
+    setName(newName);
+    setError(validateTemplate(newName));
+  };
+
+  const handleSaveTemplate = () => {
+    const error = validateTemplate(state.name);
+    if (error) return setError(error);
+    if (!state.template.trim()) return setError("Template content is required");
+
+    const newTemplate = { name: state.name.trim(), code: state.template };
+    setTemplates(prev => [...prev, newTemplate]);
+    setSelectedTemplate(state.name.trim());
+    handleClose();
+  };
+
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
+  const handleOverlayClick = (e) => {
+    if (modalRef.current && !modalRef.current.contains(e.target)) handleClose();
+  };
+
+  useEffect(() => {
+    const handleEscape = (e) => { if (e.key === "Escape") handleClose(); };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, []);
+
+  const canSave = state.name.trim() && state.template.trim() && !state.error;
+
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-      <div className="bg-white rounded p-6 w-full max-w-md">
-        <h3 className="text-lg font-bold mb-4">Create New Template</h3>
-        {!templateMode && (
-          <div className="space-x-4">
-            <button
-              className="bg-indigo-500 text-white px-4 py-2 rounded"
-              onClick={() => setTemplateMode("html")}
-            >
-              HTML Template
-            </button>
-            <button
-              className="bg-green-500 text-white px-4 py-2 rounded"
-              onClick={() => alert("DOCX upload clicked")}
-            >
-              DOCX Upload
-            </button>
-          </div>
+    <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/15" onClick={handleOverlayClick}>
+      <div ref={modalRef} className="theme-card w-full max-w-md p-6 rounded">
+        <h3 className="text-lg font-bold mb-4 text-text-primary">Create New Template</h3>
+
+        {state.mode === TEMPLATE_MODES.SELECTION && <TemplateModeSelector onSelectMode={setMode} />}
+        {state.mode === TEMPLATE_MODES.HTML && (
+          <TemplateForm
+            name={state.name}
+            template={state.template}
+            error={state.error}
+            onNameChange={handleNameChange}
+            onTemplateChange={setTemplate}
+          />
         )}
-        {templateMode === "html" && (
-          <div className="mt-4 space-y-4">
-            <div>
-              <label className="block mb-1 font-medium">Template Name</label>
-              <input
-                type="text"
-                value={newTemplateName}
-                onChange={(e) => setNewTemplateName(e.target.value)}
-                className="w-full border rounded p-2"
-                placeholder="Enter template name"
-              />
-            </div>
-            <div>
-              <label className="block mb-1 font-medium">
-                Write HTML Template
-              </label>
-              <textarea
-                value={htmlTemplate}
-                onChange={(e) => setHtmlTemplate(e.target.value)}
-                rows={10}
-                className="w-full border rounded p-2 font-mono text-sm"
-              />
-            </div>
-          </div>
-        )}
-        <div className="mt-4 flex justify-end space-x-2">
-          <button
-            className="px-4 py-2 border rounded"
-            onClick={() => {
-              setShowModal(false);
-              setTemplateMode("");
-              setHtmlTemplate("");
-              setNewTemplateName("");
-            }}
-          >
-            Close
-          </button>
-          {templateMode === "html" && (
-            <button
-              className="px-4 py-2 bg-indigo-500 text-white rounded"
-              onClick={handleSaveTemplate}
-            >
-              Save
-            </button>
-          )}
-        </div>
+
+        <ModalActions
+          mode={state.mode}
+          onClose={handleClose}
+          onSave={handleSaveTemplate}
+          canSave={canSave}
+        />
       </div>
     </div>
   );
