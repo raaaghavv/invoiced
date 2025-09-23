@@ -6,8 +6,8 @@
   --color-primary-hover: #5856eb;
   --color-primary-light: #e0e7ff;
 
-  --color-secondary: #10b981;
-  --color-secondary-hover: #059669;
+  --color-secondary: #D10000;
+  --color-secondary-hover: #A30000;
   --color-secondary-light: #d1fae5;
 
   --color-gray-50: #f9fafb;
@@ -26,7 +26,7 @@
 }
 
 @theme inline {
-  
+
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
   --color-primary-light: var(--color-primary-light);
