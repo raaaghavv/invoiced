@@ -49,9 +49,14 @@ export default function App() {
   const downloadPDF = () => {
     const opt = {
       margin: 8,
-      filename: "invoice.pdf",
+      filename: "purchase-order.pdf",
       image: { type: "jpeg", quality: 1 },
-      html2canvas: { scale: 2 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true, // Required for external logo images
+        allowTaint: true, // Allow cross-origin image rendering
+        logging: true,
+      },
       jsPDF: { unit: "mm", format: "a4", orientation: "p" },
     };
 
