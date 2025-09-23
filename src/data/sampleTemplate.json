@@ -1,0 +1,36 @@
+{
+  "company": {
+    "name": "ManufApp Pvt Ltd",
+    "address": "12 Factory Lane, Jaipur, India",
+    "logoUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxsy9tXrUezZqT0sZ0ReutAp_F2uKJtqKL_Q&s"
+  },
+  "po": {
+    "number": "PO-2025-001",
+    "date": "2025-09-18",
+    "vendor": {
+      "name": "Acme Components",
+      "address": "22 Vendor St, Mumbai"
+    },
+    "items": [
+      {
+        "sku": "SKU-001",
+        "desc": "CNC Spindle",
+        "qty": 2,
+        "uom": "Nos",
+        "unitPrice": 25000,
+        "discountPct": 5
+      },
+      {
+        "sku": "SKU-002",
+        "desc": "Linear Guide",
+        "qty": 10,
+        "uom": "Nos",
+        "unitPrice": 1200,
+        "discountPct": 0
+      }
+    ],
+    "headerDiscountPct": 2,
+    "taxPct": 18,
+    "notes": "This is an example of this template."
+  }
+}

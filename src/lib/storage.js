@@ -1,16 +1,19 @@
-import { templateData, fallback_PDF_HTML } from "../data/templateData";
+import { templateData } from "../data/templateData";
+import sampleTemplate from "../data/sampleTemplate.json";
 const STORAGE_KEYS = {
   JSON_INPUT: "invoiced_json_input",
   TEMPLATES: "invoiced_templates",
 };
 
+const sampleTemplateString = JSON.stringify(sampleTemplate);
+
 export const getStoredJsonInput = () => {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.JSON_INPUT);
-    return stored || fallback_PDF_HTML;
+    return stored || sampleTemplateString;
   } catch (e) {
     console.error("Error reading JSON input from storage:", e);
-    return fallback_PDF_HTML;
+    return sampleTemplateString;
   }
 };
 
